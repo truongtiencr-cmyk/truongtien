@@ -1,0 +1,1228 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quản lý bơm cát — Realtime</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --primary: #0ea5e9;
+      --primary-hover: #0284c7;
+      --primary-light: #e0f2fe;
+      --success: #10b981;
+      --success-hover: #059669;
+      --success-light: #ecfdf5;
+      --blue: #4f46e5;
+      --blue-hover: #4338ca;
+      --orange: #f97316;
+      --orange-hover: #ea580c;
+      --red: #ef4444;
+      --red-hover: #dc2626;
+      --purple: #8b5cf6;
+      --bg-main: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-sub: #f1f5f9;
+      --text-main: #0f172a;
+      --text-sub: #475569;
+      --border: #e2e8f0;
+      --radius-lg: 16px;
+      --radius-md: 10px;
+      --shadow-sm: 0 1px 2px 0 rgba(0,0,0,0.05);
+      --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.05), 0 2px 4px -2px rgba(0,0,0,0.05);
+      --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.05), 0 4px 6px -4px rgba(0,0,0,0.05);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', sans-serif;
+      color: var(--text-main);
+      background: var(--bg-main);
+      padding: 2.5rem 1.5rem;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container { max-width: 1140px; margin: 0 auto; display: block; }
+
+    header {
+      margin-bottom: 2rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1.75rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    h1 {
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      letter-spacing: -0.02em;
+    }
+
+    .sub { font-size: 14px; color: var(--text-sub); margin-top: 6px; }
+
+    /* ── REALTIME STATUS BAR ── */
+    .sync-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 10px 18px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      box-shadow: var(--shadow-sm);
+      white-space: nowrap;
+    }
+    .sync-dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: #94a3b8;
+      transition: background 0.4s;
+    }
+    .sync-dot.connected { background: #10b981; box-shadow: 0 0 0 3px rgba(16,185,129,0.2); }
+    .sync-dot.syncing   { background: #f59e0b; animation: pulse 1s infinite; }
+    .sync-dot.error     { background: #ef4444; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+    .tabs {
+      display: flex;
+      background: var(--bg-sub);
+      padding: 6px;
+      border-radius: var(--radius-md);
+      margin-bottom: 2rem;
+      max-width: 360px;
+      border: 1px solid var(--border);
+    }
+
+    .tab {
+      flex: 1;
+      padding: 10px 18px;
+      font-size: 14px;
+      font-weight: 600;
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      cursor: pointer;
+      border-radius: var(--radius-md);
+      transition: all .2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .tab:hover:not(.active) { color: var(--text-main); background: rgba(255,255,255,0.5); }
+    .tab.active { background: var(--bg-card); color: var(--primary); box-shadow: var(--shadow-sm); }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 2rem;
+      margin-bottom: 2rem;
+      box-shadow: var(--shadow-md);
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-sub);
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      margin-bottom: 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--bg-sub);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 20px;
+      margin-bottom: 1.25rem;
+    }
+
+    .field { display: flex; flex-direction: column; gap: 8px; }
+    label { font-size: 13px; font-weight: 600; color: var(--text-sub); }
+
+    input, select, textarea {
+      font-family: inherit;
+      font-size: 14px;
+      color: var(--text-main);
+      background: var(--bg-main);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+      outline: none;
+      width: 100%;
+      transition: all 0.2s ease;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--primary);
+      background: var(--bg-card);
+      box-shadow: 0 0 0 4px rgba(14,165,233,0.12);
+    }
+
+    .btn {
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 12px 22px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-main);
+      cursor: pointer;
+      transition: all .2s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: var(--shadow-sm);
+    }
+    .btn:hover { background: var(--bg-sub); }
+    .btn:active { transform: scale(.97); }
+    .btn.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn.primary:hover { background: var(--primary-hover); }
+    .btn.success { background: var(--success); color: #fff; border-color: var(--success); }
+    .btn.success:hover { background: var(--success-hover); }
+    .btn.blue { background: var(--blue); color: #fff; border-color: var(--blue); }
+    .btn.blue:hover { background: var(--blue-hover); }
+    .btn.orange { background: var(--orange); color: #fff; border-color: var(--orange); }
+    .btn.orange:hover { background: var(--orange-hover); }
+    .btn.red { color: var(--red); border-color: var(--border); background: var(--bg-card); }
+    .btn.red:hover { background: #fef2f2; border-color: #fca5a5; }
+    .btn.sm { padding: 8px 14px; font-size: 13px; border-radius: 6px; }
+
+    .paste-hint {
+      font-size: 13px;
+      color: var(--text-sub);
+      margin: 1.5rem 0 6px 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 500;
+    }
+
+    .pts-table-wrapper {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      margin-top: 1.5rem;
+    }
+
+    .pts-table { width: 100%; border-collapse: collapse; font-size: 14px; background: var(--bg-card); }
+    .pts-table th {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-sub);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 12px 16px;
+      background: var(--bg-sub);
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+    .pts-table td { padding: 12px 16px; border-bottom: 1px solid var(--border); }
+    .pts-table tr:last-child td { border-bottom: none; }
+    .pts-table tr:hover td { background: rgba(241,245,249,0.6); }
+
+    .area-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-top: 1.5rem;
+    }
+
+    @media (max-width: 640px) {
+      .area-grid { grid-template-columns: 1fr; }
+    }
+
+    .area-box {
+      border-radius: var(--radius-md);
+      padding: 1.25rem 1.5rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .area-box.shoelace { background: var(--success-light); border: 1px solid #bbf7d0; }
+    .area-box.hull     { background: #f5f3ff; border: 1px solid #ddd6fe; }
+
+    .area-box-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .area-box.shoelace .area-box-label { color: #166534; }
+    .area-box.hull .area-box-label     { color: #5b21b6; }
+
+    .area-method-name { font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+    .area-box.shoelace .area-method-name { color: #166534; }
+    .area-box.hull .area-method-name     { color: #5b21b6; }
+
+    .area-val-main {
+      font-size: 26px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      margin-bottom: 2px;
+    }
+    .area-box.shoelace .area-val-main { color: #166534; }
+    .area-box.hull .area-val-main     { color: #5b21b6; }
+
+    .area-val-ha { font-size: 15px; font-weight: 600; opacity: 0.8; }
+
+    .area-method-desc { font-size: 11px; opacity: 0.65; margin-top: 6px; line-height: 1.4; }
+
+    .area-diff-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 20px;
+      margin-top: 10px;
+    }
+    .area-diff-badge.same { background: #dcfce7; color: #166534; }
+    .area-diff-badge.diff { background: #fef3c7; color: #92400e; }
+
+    canvas {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: #fafafa;
+      display: block;
+      width: 100%;
+      height: 300px;
+      margin-top: 1.5rem;
+    }
+
+    .canvas-legend {
+      display: flex;
+      gap: 20px;
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--text-sub);
+      flex-wrap: wrap;
+    }
+    .legend-item { display: flex; align-items: center; gap: 6px; }
+    .legend-dot { width: 10px; height: 3px; border-radius: 2px; }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 20px;
+      margin-bottom: 2rem;
+    }
+    .stat {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+      text-align: center;
+      box-shadow: var(--shadow-md);
+    }
+    .stat-v { font-size: 28px; font-weight: 700; color: var(--text-main); font-variant-numeric: tabular-nums; }
+    .stat-l { font-size: 13px; color: var(--text-sub); margin-top: 6px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; }
+
+    .rec-list { display: flex; flex-direction: column; gap: 16px; }
+    .rec {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+      box-shadow: var(--shadow-md);
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .rec:hover { border-color: var(--primary); box-shadow: var(--shadow-lg); }
+    .rec-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .rec-name { font-size: 18px; font-weight: 700; color: var(--text-main); letter-spacing: -0.01em; }
+    .rec-meta { display: flex; flex-wrap: wrap; gap: 20px; font-size: 14px; color: var(--text-sub); }
+    .rec-meta span { display: flex; align-items: center; gap: 8px; }
+    .rec-meta span i { color: #94a3b8; font-size: 18px; }
+
+    .badge { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 30px; font-size: 12px; font-weight: 600; }
+    .badge.done { background: #dcfce7; color: #166534; }
+    .badge.prog { background: #fef9c3; color: #854f0b; }
+    .badge.wait { background: #dbeafe; color: #1e40af; }
+
+    .empty {
+      text-align: center;
+      padding: 4rem 2rem;
+      color: var(--text-sub);
+      background: var(--bg-card);
+      border: 2px dashed var(--border);
+      border-radius: var(--radius-lg);
+    }
+
+    .action-group { display: flex; gap: 14px; margin-top: 2rem; flex-wrap: wrap; }
+
+    .hull-info {
+      background: #f5f3ff;
+      border: 1px solid #ede9fe;
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+      font-size: 13px;
+      color: #5b21b6;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin-top: 16px;
+    }
+    .hull-info i { font-size: 18px; margin-top: 1px; flex-shrink: 0; }
+    .hull-info-text b { display: block; font-weight: 700; margin-bottom: 2px; }
+
+    /* Toast notification */
+    #toast {
+      position: fixed;
+      bottom: 28px;
+      right: 28px;
+      background: #1e293b;
+      color: #fff;
+      padding: 14px 22px;
+      border-radius: var(--radius-md);
+      font-size: 14px;
+      font-weight: 500;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.18);
+      z-index: 9999;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      max-width: 340px;
+    }
+    #toast.show { display: flex; }
+    #toast.success { background: #064e3b; }
+    #toast.error   { background: #7f1d1d; }
+    #toast.info    { background: #1e3a5f; }
+  </style>
+</head>
+<body>
+<div id="toast"></div>
+<div class="container" id="main-system">
+  <header>
+    <div>
+      <h1><i class="ti ti-map-pin-filled"></i>Quản lý bơm cát — Tọa độ & Diện tích</h1>
+      <p class="sub">Tính diện tích Shoelace (đa giác thực tế) & Convex Hull — Đồng bộ thời gian thực</p>
+    </div>
+    <div class="sync-bar">
+      <div class="sync-dot" id="sync-dot"></div>
+      <span id="sync-label">Đang kết nối...</span>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" id="tab-btn-nhap" onclick="switchTab('nhap')"><i class="ti ti-plus"></i> Nhập dữ liệu</button>
+    <button class="tab" id="tab-btn-ds" onclick="switchTab('ds')"><i class="ti ti-list"></i> Danh sách kho</button>
+  </div>
+
+  <!-- TAB NHẬP -->
+  <div id="tab-nhap">
+    <div class="card">
+      <div class="card-title"><i class="ti ti-info-circle"></i> Thông tin khu vực san lấp</div>
+      <div class="form-grid">
+        <div class="field">
+          <label>Ngày đo đạc / Bơm</label>
+          <input type="date" id="inp-date">
+        </div>
+        <div class="field" style="grid-column: span 2;">
+          <label>Tên khu vực / Tên công trình</label>
+          <input type="text" id="inp-name" placeholder="VD: Khu A - Cống số 3, Giai đoạn 1">
+        </div>
+        <div class="field">
+          <label>Trạng thái thi công</label>
+          <select id="inp-status">
+            <option>Chờ thực hiện</option>
+            <option>Đang thực hiện</option>
+            <option>Hoàn thành</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Người đo / Đơn vị đo đạc</label>
+          <input type="text" id="inp-surveyor" placeholder="VD: Nguyễn Văn A">
+        </div>
+      </div>
+      <div class="form-grid" style="grid-template-columns: 1fr;">
+        <div class="field">
+          <label>Ghi chú kỹ thuật</label>
+          <input type="text" id="inp-note" placeholder="Nhập độ sâu, nhà thầu, khối lượng dự kiến...">
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><i class="ti ti-vector"></i> Hệ tọa độ ranh giới khu đất (X, Y — VN2000 / UTM)</div>
+      <div class="form-grid" style="align-items: flex-end;">
+        <div class="field">
+          <label>Tọa độ X (m)</label>
+          <input type="number" id="inp-x" placeholder="VD: 594312.50" step="0.01">
+        </div>
+        <div class="field">
+          <label>Tọa độ Y (m)</label>
+          <input type="number" id="inp-y" placeholder="VD: 1196845.30" step="0.01">
+        </div>
+        <div>
+          <button class="btn success" onclick="addPt()" style="width:100%;"><i class="ti ti-plus"></i> Chèn điểm</button>
+        </div>
+      </div>
+
+      <p class="paste-hint"><i class="ti ti-clipboard"></i> Nhập nhanh: Dán hàng loạt tọa độ từ Excel (mỗi dòng: X Y)</p>
+      <textarea id="inp-paste" rows="3" placeholder="594312.50 1196845.30&#10;594350.00 1196845.30&#10;594350.00 1196800.00&#10;594312.50 1196800.00"></textarea>
+
+      <div style="display:flex;gap:12px;margin-top:14px;">
+        <button class="btn primary" onclick="parsePaste()"><i class="ti ti-clipboard-check"></i> Phân tích chuỗi dán</button>
+        <button class="btn red" onclick="clearPts()"><i class="ti ti-trash"></i> Làm trống bảng điểm</button>
+      </div>
+
+      <div id="pts-wrap" style="display:none; margin-top:1.5rem;">
+        <div class="pts-table-wrapper">
+          <table class="pts-table">
+            <thead>
+              <tr>
+                <th style="width:70px;text-align:center;">STT</th>
+                <th>Tọa độ X (m)</th>
+                <th>Tọa độ Y (m)</th>
+                <th style="width:100px;text-align:center;">Hull?</th>
+                <th style="width:70px;text-align:center;">Xóa</th>
+              </tr>
+            </thead>
+            <tbody id="pts-body"></tbody>
+          </table>
+        </div>
+
+        <div class="area-grid">
+          <div class="area-box shoelace">
+            <div class="area-box-label"><i class="ti ti-route"></i> Đa giác theo thứ tự nhập</div>
+            <div class="area-method-name">Shoelace / Gauss</div>
+            <div class="area-val-main" id="area-val">— m²</div>
+            <div class="area-val-ha" id="area-ha">— ha</div>
+            <div class="area-method-desc">Tính theo đúng thứ tự điểm nhập vào. Bao gồm cả hình lõm / không lồi.</div>
+          </div>
+          <div class="area-box hull">
+            <div class="area-box-label"><i class="ti ti-vector-bezier"></i> Đường bao lồi tự động</div>
+            <div class="area-method-name">Convex Hull (Graham Scan)</div>
+            <div class="area-val-main" id="hull-val">— m²</div>
+            <div class="area-val-ha" id="hull-ha">— ha</div>
+            <div class="area-method-desc">Tự động lấy các điểm biên ngoài cùng, bo thành đa giác lồi. Không phụ thuộc thứ tự nhập.</div>
+            <div id="hull-diff-badge"></div>
+          </div>
+        </div>
+
+        <div class="hull-info" id="hull-info-box" style="display:none;">
+          <i class="ti ti-info-circle"></i>
+          <div class="hull-info-text">
+            <b>Convex Hull đang hoạt động</b>
+            <span id="hull-info-text">Hệ thống đã lọc các điểm biên và tính bao lồi.</span>
+          </div>
+        </div>
+
+        <canvas id="poly-canvas"></canvas>
+        <div class="canvas-legend">
+          <div class="legend-item"><div class="legend-dot" style="background:#0ea5e9;height:2px;width:24px;"></div> Đa giác Shoelace</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#8b5cf6;height:2px;width:24px;border:2px dashed #8b5cf6;background:transparent;border-radius:0;"></div> Convex Hull</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="action-group">
+      <button class="btn success" onclick="saveRecord()"><i class="ti ti-device-floppy"></i> Cập nhật & Lưu khu vực</button>
+      <button class="btn blue" onclick="exportExcel()"><i class="ti ti-file-spreadsheet"></i> Xuất dữ liệu Excel</button>
+      <button class="btn orange" onclick="exportCurrentToDXF()"><i class="ti ti-drafting-compass"></i> Xuất bản vẽ DXF (AutoCAD)</button>
+    </div>
+  </div>
+
+  <!-- TAB DANH SÁCH -->
+  <div id="tab-ds" style="display:none">
+    <div class="stats">
+      <div class="stat" style="border-top: 4px solid var(--blue);">
+        <div class="stat-v" id="st-count">0</div>
+        <div class="stat-l">Tổng số vùng lưu</div>
+      </div>
+      <div class="stat" style="border-top: 4px solid var(--success);">
+        <div class="stat-v" id="st-area">0 m²</div>
+        <div class="stat-l">Diện tích tổng (Ha)</div>
+      </div>
+      <div class="stat" style="border-top: 4px solid var(--orange);">
+        <div class="stat-v" id="st-done">0</div>
+        <div class="stat-l">Vùng đã hoàn thành</div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom: 1.5rem;">
+      <div class="card-title"><i class="ti ti-calendar-stats"></i> Lọc & Xuất báo cáo theo ngày đo</div>
+      <div class="form-grid">
+        <div class="field"><label>Từ ngày</label><input type="date" id="flt-from"></div>
+        <div class="field"><label>Đến ngày</label><input type="date" id="flt-to"></div>
+        <div style="display:flex;align-items:flex-end;gap:10px;">
+          <button class="btn primary sm" onclick="applyDateFilter()" style="height:42px;"><i class="ti ti-filter"></i> Lọc</button>
+          <button class="btn sm" style="height:42px;background:var(--bg-sub);color:var(--text-sub);" onclick="clearDateFilter()"><i class="ti ti-x"></i> Bỏ lọc</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="rec-list" id="rec-list"></div>
+
+    <div class="action-group" style="justify-content:flex-end;">
+      <button class="btn blue" onclick="exportExcel()"><i class="ti ti-file-spreadsheet"></i> Tải báo cáo tổng hợp (.xlsx)</button>
+      <button class="btn success" onclick="exportFilteredExcel()"><i class="ti ti-report"></i> Xuất Excel theo ngày đã lọc</button>
+      <button class="btn orange" onclick="exportFilteredToDXF()"><i class="ti ti-drafting-compass"></i> Xuất DXF gộp (toàn bộ khu đã lọc)</button>
+    </div>
+  </div>
+</div>
+
+<!-- XLSX -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+<!-- FIREBASE SDK (compat — dùng được bằng script tag thông thường) -->
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════
+//  FIREBASE CONFIG
+// ═══════════════════════════════════════════════════════════════════
+const firebaseConfig = {
+  apiKey: "AIzaSyAxnRzVGSXUFjuKSvmdA8O0T5DTPJicyGs",
+  authDomain: "truongtien-3aa71.firebaseapp.com",
+  databaseURL: "https://truongtien-3aa71-default-rtdb.firebaseio.com",
+  projectId: "truongtien-3aa71",
+  storageBucket: "truongtien-3aa71.firebasestorage.app",
+  messagingSenderId: "335780897905",
+  appId: "1:335780897905:web:90c7ea99176b38270027d0"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+const recRef = db.ref('bomcat/records');
+
+// ═══════════════════════════════════════════════════════════════════
+//  TRẠNG THÁI SYNC
+// ═══════════════════════════════════════════════════════════════════
+function setSyncStatus(status, label) {
+  const dot = document.getElementById('sync-dot');
+  const lbl = document.getElementById('sync-label');
+  dot.className = 'sync-dot ' + status;
+  lbl.textContent = label;
+}
+
+db.ref('.info/connected').on('value', snap => {
+  if (snap.val()) {
+    setSyncStatus('connected', 'Đã kết nối — Realtime');
+  } else {
+    setSyncStatus('error', 'Mất kết nối...');
+  }
+});
+
+// ═══════════════════════════════════════════════════════════════════
+//  DỮ LIỆU LOCAL
+// ═══════════════════════════════════════════════════════════════════
+let pts = [];
+let records = [];
+let dateFrom = '', dateTo = '';
+
+document.getElementById('inp-date').value = new Date().toISOString().split('T')[0];
+
+// ═══════════════════════════════════════════════════════════════════
+//  LẮNG NGHE FIREBASE REALTIME
+// ═══════════════════════════════════════════════════════════════════
+recRef.on('value', snap => {
+  const data = snap.val();
+  if (data) {
+    // Firebase lưu object, convert sang array
+    records = Object.entries(data).map(([fbKey, val]) => ({ ...val, fbKey }));
+    records.sort((a, b) => b.date.localeCompare(a.date));
+  } else {
+    records = [];
+  }
+  renderList();
+  showToast('Dữ liệu đã được cập nhật từ server', 'info', 2000);
+});
+
+// ═══════════════════════════════════════════════════════════════════
+//  TOAST NOTIFICATION
+// ═══════════════════════════════════════════════════════════════════
+let toastTimer;
+function showToast(msg, type = 'info', duration = 3000) {
+  const t = document.getElementById('toast');
+  const icon = type === 'success' ? 'ti-circle-check' : type === 'error' ? 'ti-alert-circle' : 'ti-refresh';
+  t.innerHTML = `<i class="ti ${icon}"></i> ${msg}`;
+  t.className = 'show ' + type;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.className = ''; }, duration);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  THUẬT TOÁN DIỆN TÍCH
+// ═══════════════════════════════════════════════════════════════════
+function shoelace(ps) {
+  let s = 0;
+  for (let i = 0; i < ps.length; i++) {
+    const j = (i + 1) % ps.length;
+    s += ps[i].x * ps[j].y - ps[j].x * ps[i].y;
+  }
+  return Math.abs(s) / 2;
+}
+
+function convexHull(ps) {
+  if (ps.length < 3) return [...ps];
+  let pivot = ps.reduce((a, b) => b.y < a.y || (b.y === a.y && b.x < a.x) ? b : a);
+  const sorted = ps
+    .filter(p => p !== pivot)
+    .map(p => ({ p, angle: Math.atan2(p.y - pivot.y, p.x - pivot.x), dist: (p.x-pivot.x)**2+(p.y-pivot.y)**2 }))
+    .sort((a, b) => a.angle - b.angle || a.dist - b.dist);
+  const filtered = [];
+  for (let i = 0; i < sorted.length; i++) {
+    if (i + 1 < sorted.length && Math.abs(sorted[i].angle - sorted[i+1].angle) < 1e-9) continue;
+    filtered.push(sorted[i].p);
+  }
+  const stack = [pivot, filtered[0]];
+  for (let i = 1; i < filtered.length; i++) {
+    while (stack.length > 1) {
+      const a = stack[stack.length-2], b = stack[stack.length-1], c = filtered[i];
+      const cross = (b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
+      if (cross <= 0) stack.pop(); else break;
+    }
+    stack.push(filtered[i]);
+  }
+  return stack;
+}
+
+function getHullPointSet(allPts, hullPts) {
+  const set = new Set(hullPts.map(p => `${p.x},${p.y}`));
+  return allPts.map(p => set.has(`${p.x},${p.y}`));
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  RENDER BẢNG ĐIỂM & CANVAS
+// ═══════════════════════════════════════════════════════════════════
+function renderPts() {
+  const wrap = document.getElementById('pts-wrap');
+  if (pts.length === 0) { wrap.style.display = 'none'; return; }
+  wrap.style.display = '';
+
+  const hull = convexHull(pts);
+  const hullArea = shoelace(hull);
+  const slArea = shoelace(pts);
+  const isHullMember = getHullPointSet(pts, hull);
+
+  const tbody = document.getElementById('pts-body');
+  tbody.innerHTML = pts.map((p, i) => `
+    <tr>
+      <td style="color:var(--text-sub);font-weight:600;text-align:center;">${i+1}</td>
+      <td style="font-variant-numeric:tabular-nums;font-weight:500;">${p.x.toFixed(2)}</td>
+      <td style="font-variant-numeric:tabular-nums;font-weight:500;">${p.y.toFixed(2)}</td>
+      <td style="text-align:center;">
+        ${isHullMember[i]
+          ? '<span style="background:#ede9fe;color:#5b21b6;font-size:11px;font-weight:700;padding:3px 10px;border-radius:12px;display:inline-flex;align-items:center;gap:4px;"><i class="ti ti-circle-filled" style="font-size:8px;"></i>Hull</span>'
+          : '<span style="color:#94a3b8;font-size:12px;">—</span>'
+        }
+      </td>
+      <td style="text-align:center;"><button class="btn sm red" onclick="removePt(${i})"><i class="ti ti-trash"></i></button></td>
+    </tr>
+  `).join('');
+
+  if (pts.length >= 3) {
+    document.getElementById('area-val').textContent = slArea.toLocaleString('vi-VN',{maximumFractionDigits:2})+' m²';
+    document.getElementById('area-ha').textContent = (slArea/10000).toFixed(4)+' ha';
+  } else {
+    document.getElementById('area-val').textContent = 'Yêu cầu ≥ 3 điểm';
+    document.getElementById('area-ha').textContent = '—';
+  }
+
+  if (hull.length >= 3) {
+    document.getElementById('hull-val').textContent = hullArea.toLocaleString('vi-VN',{maximumFractionDigits:2})+' m²';
+    document.getElementById('hull-ha').textContent = (hullArea/10000).toFixed(4)+' ha';
+    const diff = Math.abs(hullArea - slArea);
+    const pct = hullArea > 0 ? (diff/hullArea*100) : 0;
+    const badge = document.getElementById('hull-diff-badge');
+    if (diff < 0.01) {
+      badge.innerHTML = '<div class="area-diff-badge same"><i class="ti ti-check"></i> Trùng với Shoelace</div>';
+    } else {
+      const sign = hullArea > slArea ? '+' : '';
+      badge.innerHTML = `<div class="area-diff-badge diff"><i class="ti ti-arrow-up-right"></i> Chênh lệch ${sign}${diff.toLocaleString('vi-VN',{maximumFractionDigits:1})} m² (${pct.toFixed(1)}%)</div>`;
+    }
+    const internalPts = pts.length - hull.length;
+    document.getElementById('hull-info-box').style.display = '';
+    document.getElementById('hull-info-text').textContent =
+      `Bao lồi gồm ${hull.length} điểm biên trên tổng ${pts.length} điểm nhập.` +
+      (internalPts > 0 ? ` ${internalPts} điểm nằm bên trong không thuộc Hull.` : ' Tất cả điểm đều nằm trên ranh Hull.');
+  } else {
+    document.getElementById('hull-val').textContent = 'Yêu cầu ≥ 3 điểm';
+    document.getElementById('hull-ha').textContent = '—';
+    document.getElementById('hull-diff-badge').innerHTML = '';
+    document.getElementById('hull-info-box').style.display = 'none';
+  }
+
+  drawPoly(hull);
+}
+
+function drawPoly(hull) {
+  const cvs = document.getElementById('poly-canvas');
+  if (!cvs) return;
+  const ctx = cvs.getContext('2d');
+  cvs.width = cvs.offsetWidth || 700;
+  cvs.height = 300;
+  ctx.clearRect(0, 0, cvs.width, cvs.height);
+  if (pts.length < 1) return;
+
+  const pad = 48;
+  const allX = pts.map(p=>p.x), allY = pts.map(p=>p.y);
+  const minX = Math.min(...allX), maxX = Math.max(...allX);
+  const minY = Math.min(...allY), maxY = Math.max(...allY);
+  const sc = Math.min((cvs.width-pad*2)/(maxX-minX||1), (cvs.height-pad*2)/(maxY-minY||1));
+  const offX = (cvs.width-(maxX-minX)*sc)/2-minX*sc;
+  const offY = (cvs.height-(maxY-minY)*sc)/2-minY*sc;
+  const tx = x => x*sc+offX;
+  const ty = y => cvs.height-(y*sc+offY);
+
+  if (hull && hull.length >= 3) {
+    ctx.beginPath();
+    ctx.moveTo(tx(hull[0].x), ty(hull[0].y));
+    for (let i=1;i<hull.length;i++) ctx.lineTo(tx(hull[i].x), ty(hull[i].y));
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(139,92,246,0.08)';
+    ctx.fill();
+    ctx.setLineDash([7,4]);
+    ctx.strokeStyle = '#8b5cf6';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  if (pts.length >= 3) {
+    ctx.beginPath();
+    ctx.moveTo(tx(pts[0].x), ty(pts[0].y));
+    for (let i=1;i<pts.length;i++) ctx.lineTo(tx(pts[i].x), ty(pts[i].y));
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(14,165,233,0.1)';
+    ctx.fill();
+    ctx.strokeStyle = '#0ea5e9';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+  }
+
+  const hullSet = hull ? new Set(hull.map(p=>`${p.x},${p.y}`)) : new Set();
+  pts.forEach((p, i) => {
+    const cx = tx(p.x), cy = ty(p.y);
+    const isHull = hullSet.has(`${p.x},${p.y}`);
+    ctx.beginPath();
+    ctx.arc(cx, cy, 6, 0, Math.PI*2);
+    ctx.fillStyle = isHull ? '#ffffff' : '#0ea5e9';
+    ctx.fill();
+    ctx.strokeStyle = isHull ? '#8b5cf6' : '#0ea5e9';
+    ctx.lineWidth = isHull ? 2.5 : 0;
+    ctx.stroke();
+    ctx.fillStyle = '#0f172a';
+    ctx.font = '700 11px Inter, sans-serif';
+    ctx.fillText(i+1, cx+9, cy-4);
+  });
+}
+
+window.addEventListener('resize', () => { if (pts.length > 0) drawPoly(convexHull(pts)); });
+
+// ═══════════════════════════════════════════════════════════════════
+//  THÊM / XÓA ĐIỂM
+// ═══════════════════════════════════════════════════════════════════
+function addPt() {
+  const x = parseFloat(document.getElementById('inp-x').value);
+  const y = parseFloat(document.getElementById('inp-y').value);
+  if (isNaN(x) || isNaN(y)) { alert('Vui lòng nhập đầy đủ giá trị X và Y!'); return; }
+  pts.push({x, y});
+  document.getElementById('inp-x').value = '';
+  document.getElementById('inp-y').value = '';
+  renderPts();
+}
+
+function parsePaste() {
+  const raw = document.getElementById('inp-paste').value.trim();
+  if (!raw) return;
+  let added = 0;
+  raw.split('\n').forEach(l => {
+    l = l.trim();
+    if (!l) return;
+    const parts = l.split(/[\s,;]+/).filter(Boolean);
+    if (parts.length >= 2) {
+      const x = parseFloat(parts[0]), y = parseFloat(parts[1]);
+      if (!isNaN(x) && !isNaN(y)) { pts.push({x, y}); added++; }
+    }
+  });
+  if (added > 0) { document.getElementById('inp-paste').value = ''; renderPts(); }
+  else alert('Định dạng chuỗi dán không đúng. Mỗi dòng dạng: X Y');
+}
+
+function removePt(i) { pts.splice(i, 1); renderPts(); }
+function clearPts()  { pts = []; renderPts(); }
+
+// ═══════════════════════════════════════════════════════════════════
+//  LƯU VÀO FIREBASE
+// ═══════════════════════════════════════════════════════════════════
+function saveRecord() {
+  const date     = document.getElementById('inp-date').value;
+  const name     = document.getElementById('inp-name').value.trim();
+  const status   = document.getElementById('inp-status').value;
+  const note     = document.getElementById('inp-note').value.trim();
+  const surveyor = document.getElementById('inp-surveyor').value.trim();
+
+  if (!date || !name) { alert('Vui lòng nhập Ngày và Tên khu vực!'); return; }
+  if (pts.length < 3) { alert('Cần ít nhất 3 điểm ranh giới!'); return; }
+
+  const area     = shoelace(pts);
+  const hull     = convexHull(pts);
+  const hullArea = shoelace(hull);
+
+  const record = {
+    id: Date.now(),
+    date, name, status, note, surveyor,
+    area, hullArea,
+    hullPts: hull,
+    pts: [...pts]
+  };
+
+  setSyncStatus('syncing', 'Đang lưu...');
+
+  // Push tạo key tự động trong Firebase
+  recRef.push(record)
+    .then(() => {
+      setSyncStatus('connected', 'Đã kết nối — Realtime');
+      showToast(`Đã lưu: ${name} — ${area.toLocaleString('vi-VN',{maximumFractionDigits:2})} m²`, 'success');
+      pts = [];
+      renderPts();
+      document.getElementById('inp-name').value = '';
+      document.getElementById('inp-note').value = '';
+    })
+    .catch(err => {
+      setSyncStatus('error', 'Lỗi lưu!');
+      showToast('Lỗi lưu dữ liệu: ' + err.message, 'error', 5000);
+    });
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  XÓA KHỎI FIREBASE
+// ═══════════════════════════════════════════════════════════════════
+function deleteRec(fbKey) {
+  if (!confirm('Bạn có chắc chắn muốn xóa khu vực này?\nThao tác này sẽ xóa cho tất cả người dùng!')) return;
+  setSyncStatus('syncing', 'Đang xóa...');
+  db.ref('bomcat/records/' + fbKey).remove()
+    .then(() => {
+      setSyncStatus('connected', 'Đã kết nối — Realtime');
+      showToast('Đã xóa khu vực', 'success');
+    })
+    .catch(err => {
+      setSyncStatus('error', 'Lỗi xóa!');
+      showToast('Lỗi xóa: ' + err.message, 'error', 5000);
+    });
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  TABS & FILTER
+// ═══════════════════════════════════════════════════════════════════
+function switchTab(t) {
+  document.getElementById('tab-btn-nhap').classList.toggle('active', t === 'nhap');
+  document.getElementById('tab-btn-ds').classList.toggle('active', t === 'ds');
+  document.getElementById('tab-nhap').style.display = t === 'nhap' ? '' : 'none';
+  document.getElementById('tab-ds').style.display   = t === 'ds'   ? '' : 'none';
+  if (t === 'ds') renderList();
+}
+
+function applyDateFilter() {
+  dateFrom = document.getElementById('flt-from').value || '';
+  dateTo   = document.getElementById('flt-to').value   || '';
+  renderList();
+}
+function clearDateFilter() {
+  dateFrom = ''; dateTo = '';
+  document.getElementById('flt-from').value = '';
+  document.getElementById('flt-to').value   = '';
+  renderList();
+}
+function getFilteredRecords() {
+  return records.filter(r => {
+    if (dateFrom && r.date < dateFrom) return false;
+    if (dateTo   && r.date > dateTo)   return false;
+    return true;
+  });
+}
+
+function badge(s) {
+  if (s === 'Hoàn thành')     return `<span class="badge done"><i class="ti ti-circle-check"></i> Hoàn thành</span>`;
+  if (s === 'Đang thực hiện') return `<span class="badge prog"><i class="ti ti-progress"></i> Đang thực hiện</span>`;
+  return `<span class="badge wait"><i class="ti ti-hourglass"></i> Chờ thực hiện</span>`;
+}
+
+function fmt(d)     { return d.split('-').reverse().join('/'); }
+function stripVN(str) {
+  return String(str||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D');
+}
+function cleanDxfString(str) {
+  return stripVN(str).replace(/[^a-zA-Z0-9_]/g,'_').substring(0,30);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  RENDER DANH SÁCH
+// ═══════════════════════════════════════════════════════════════════
+function renderList() {
+  const list = getFilteredRecords();
+  const totalArea = list.reduce((s,r) => s+r.area, 0);
+  const done = list.filter(r => r.status === 'Hoàn thành').length;
+  document.getElementById('st-count').textContent = list.length;
+  document.getElementById('st-area').textContent  = totalArea >= 10000
+    ? (totalArea/10000).toFixed(2)+' ha'
+    : Math.round(totalArea).toLocaleString('vi-VN')+' m²';
+  document.getElementById('st-done').textContent  = done;
+
+  const el = document.getElementById('rec-list');
+  if (list.length === 0) {
+    el.innerHTML = '<div class="empty"><i class="ti ti-map-off" style="font-size:36px;display:block;margin-bottom:12px;"></i>'
+      + (records.length === 0 ? 'Chưa có khu vực nào. Hãy thêm mới!' : 'Không có khu vực trong khoảng ngày đã lọc.')
+      + '</div>';
+    return;
+  }
+
+  el.innerHTML = list.map(r => {
+    const hullArea = r.hullArea || shoelace(convexHull(r.pts));
+    const diff = Math.abs(hullArea - r.area);
+    const hasDiff = diff > 0.01;
+    return `<div class="rec" style="display:flex;justify-content:space-between;align-items:center;gap:20px;">
+      <div style="flex:1;">
+        <div class="rec-head">
+          <span class="rec-name"><i class="ti ti-polygon" style="color:var(--primary);margin-right:6px"></i>${r.name}</span>
+          <div style="display:flex;align-items:center;gap:12px;">
+            ${badge(r.status)}
+            <button class="btn sm red" onclick="deleteRec('${r.fbKey}')"><i class="ti ti-trash"></i> Xóa</button>
+          </div>
+        </div>
+        <div class="rec-meta">
+          <span><i class="ti ti-calendar-event"></i>${fmt(r.date)}</span>
+          <span><i class="ti ti-area"></i><strong>${r.area.toLocaleString('vi-VN',{maximumFractionDigits:2})} m²</strong> Shoelace</span>
+          <span><i class="ti ti-vector-bezier"></i><strong style="color:var(--purple);">${hullArea.toLocaleString('vi-VN',{maximumFractionDigits:2})} m²</strong> Hull${hasDiff?' <span style="font-size:11px;color:#b45309;">(+'+diff.toLocaleString('vi-VN',{maximumFractionDigits:1})+' m²)</span>':''}</span>
+          <span><i class="ti ti-pin"></i>${r.pts.length} điểm (${(r.hullPts||convexHull(r.pts)).length} hull)</span>
+          ${r.surveyor?`<span><i class="ti ti-user"></i>${r.surveyor}</span>`:''}
+          ${r.note?`<span><i class="ti ti-note"></i>${r.note}</span>`:''}
+        </div>
+      </div>
+      <div style="background:#fafafa;border:1px solid var(--border);border-radius:var(--radius-md);padding:6px;flex-shrink:0;">
+        <canvas id="mini-canvas-${r.id}" width="90" height="90" style="width:90px;height:90px;border:none;background:transparent;display:block;margin-top:0;"></canvas>
+      </div>
+    </div>`;
+  }).join('');
+
+  list.forEach(r => {
+    if (!r.pts || r.pts.length < 3) return;
+    const cvs = document.getElementById(`mini-canvas-${r.id}`);
+    if (!cvs) return;
+    const ctx = cvs.getContext('2d');
+    const pad = 8;
+    const xs = r.pts.map(p=>p.x), ys = r.pts.map(p=>p.y);
+    const minX = Math.min(...xs), maxX = Math.max(...xs);
+    const minY = Math.min(...ys), maxY = Math.max(...ys);
+    const sc = Math.min((cvs.width-pad*2)/(maxX-minX||1),(cvs.height-pad*2)/(maxY-minY||1));
+    const offX = (cvs.width-(maxX-minX)*sc)/2-minX*sc;
+    const offY = (cvs.height-(maxY-minY)*sc)/2-minY*sc;
+    const tx = x => x*sc+offX;
+    const ty = y => cvs.height-(y*sc+offY);
+
+    const hull = r.hullPts || convexHull(r.pts);
+    if (hull.length >= 3) {
+      ctx.beginPath();
+      ctx.moveTo(tx(hull[0].x), ty(hull[0].y));
+      hull.slice(1).forEach(p => ctx.lineTo(tx(p.x), ty(p.y)));
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(139,92,246,0.08)';
+      ctx.fill();
+      ctx.setLineDash([3,2]);
+      ctx.strokeStyle = '#8b5cf6';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    ctx.beginPath();
+    ctx.moveTo(tx(r.pts[0].x), ty(r.pts[0].y));
+    r.pts.slice(1).forEach(p => ctx.lineTo(tx(p.x), ty(p.y)));
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(14,165,233,0.15)';
+    ctx.fill();
+    ctx.strokeStyle = '#0ea5e9';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  XUẤT EXCEL
+// ═══════════════════════════════════════════════════════════════════
+function exportExcel() {
+  if (records.length === 0) { alert('Không có dữ liệu để xuất Excel!'); return; }
+  _buildExcel(records, 'quan_ly_bom_cat_toa_do.xlsx');
+}
+
+function exportFilteredExcel() {
+  const list = getFilteredRecords();
+  if (list.length === 0) { alert('Không có khu vực trong khoảng ngày đã lọc!'); return; }
+  const tag = dateFrom||dateTo ? `${dateFrom||'...'}_den_${dateTo||'...'}` : 'tat_ca';
+  _buildExcel(list, `bao_cao_bom_cat_${tag}.xlsx`);
+}
+
+function _buildExcel(list, filename) {
+  const XLSX = window.XLSX;
+  const wb   = XLSX.utils.book_new();
+  const sum  = [['Ngày','Tên khu vực','Diện tích Shoelace (m²)','Diện tích Hull (m²)','Shoelace (ha)','Hull (ha)','Số điểm','Điểm Hull','Trạng thái','Người đo','Ghi chú']];
+  list.forEach(r => {
+    const hullArea = r.hullArea || shoelace(convexHull(r.pts));
+    const hullPts  = r.hullPts  || convexHull(r.pts);
+    sum.push([fmt(r.date),r.name,parseFloat(r.area.toFixed(2)),parseFloat(hullArea.toFixed(2)),parseFloat((r.area/10000).toFixed(4)),parseFloat((hullArea/10000).toFixed(4)),r.pts.length,hullPts.length,r.status,r.surveyor||'',r.note||'']);
+  });
+  const totalSL = list.reduce((s,r)=>s+r.area,0);
+  const totalHL = list.reduce((s,r)=>s+(r.hullArea||shoelace(convexHull(r.pts))),0);
+  sum.push(['','Tổng cộng',parseFloat(totalSL.toFixed(2)),parseFloat(totalHL.toFixed(2)),parseFloat((totalSL/10000).toFixed(4)),parseFloat((totalHL/10000).toFixed(4)),'','','','','']);
+  const ws1 = XLSX.utils.aoa_to_sheet(sum);
+  ws1['!cols'] = [{wch:12},{wch:30},{wch:22},{wch:20},{wch:14},{wch:12},{wch:10},{wch:10},{wch:18},{wch:20},{wch:28}];
+  XLSX.utils.book_append_sheet(wb, ws1, 'Tổng hợp');
+  list.forEach((r,idx) => {
+    const hull    = r.hullPts || convexHull(r.pts);
+    const hullSet = new Set(hull.map(p=>`${p.x},${p.y}`));
+    const data    = [['#','X (m)','Y (m)','Thuộc Hull?']];
+    r.pts.forEach((p,i) => data.push([i+1,p.x,p.y,hullSet.has(`${p.x},${p.y}`)?'Có':'Không']));
+    data.push(['','Hull area (m²)',parseFloat((r.hullArea||shoelace(hull)).toFixed(2)),'']);
+    const ws = XLSX.utils.aoa_to_sheet(data);
+    ws['!cols'] = [{wch:5},{wch:18},{wch:18},{wch:12}];
+    const sname = (r.name.substring(0,25)||'Khu '+(idx+1)).replace(/[:\\/?*\[\]]/g,'');
+    XLSX.utils.book_append_sheet(wb, ws, sname);
+  });
+  XLSX.writeFile(wb, filename);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  XUẤT DXF
+// ═══════════════════════════════════════════════════════════════════
+function earClipTriangulate(poly) {
+  let pts2=[...poly.map(p=>({x:p.x,y:p.y}))];
+  let sa=0;
+  for(let i=0;i<pts2.length;i++){const j=(i+1)%pts2.length;sa+=pts2[i].x*pts2[j].y-pts2[j].x*pts2[i].y;}
+  if(sa<0)pts2.reverse();
+  const cross=(o,a,b)=>(a.x-o.x)*(b.y-o.y)-(a.y-o.y)*(b.x-o.x);
+  const pointInTri=(p,a,b,c)=>{const d1=cross(a,b,p),d2=cross(b,c,p),d3=cross(c,a,p);const hasNeg=(d1<0)||(d2<0)||(d3<0),hasPos=(d1>0)||(d2>0)||(d3>0);return!(hasNeg&&hasPos);};
+  const triangles=[];let idx=pts2.map((_,i)=>i);let guard=0;
+  while(idx.length>3&&guard<5000){guard++;let earFound=false;
+    for(let i=0;i<idx.length;i++){const i0=idx[(i-1+idx.length)%idx.length],i1=idx[i],i2=idx[(i+1)%idx.length];const a=pts2[i0],b=pts2[i1],c=pts2[i2];if(cross(a,b,c)<=1e-9)continue;let isEar=true;for(let k=0;k<idx.length;k++){const ik=idx[k];if(ik===i0||ik===i1||ik===i2)continue;if(pointInTri(pts2[ik],a,b,c)){isEar=false;break;}}if(isEar){triangles.push([a,b,c]);idx.splice(i,1);earFound=true;break;}}
+    if(!earFound)break;
+  }
+  if(idx.length===3)triangles.push([pts2[idx[0]],pts2[idx[1]],pts2[idx[2]]]);
+  return triangles;
+}
+
+function fanSolidBlockDef(pts2,blockName,layer,colorIdx){
+  let d=`0\nBLOCK\n8\n${layer}\n2\n${blockName}\n70\n0\n10\n0.0\n20\n0.0\n30\n0.0\n3\n${blockName}\n1\n\n`;
+  earClipTriangulate(pts2).forEach(([a,b,c])=>{d+=`0\nSOLID\n8\n${layer}\n62\n${colorIdx}\n10\n${a.x.toFixed(4)}\n20\n${a.y.toFixed(4)}\n30\n0.0\n11\n${b.x.toFixed(4)}\n21\n${b.y.toFixed(4)}\n31\n0.0\n12\n${c.x.toFixed(4)}\n22\n${c.y.toFixed(4)}\n32\n0.0\n13\n${c.x.toFixed(4)}\n23\n${c.y.toFixed(4)}\n33\n0.0\n`;});
+  d+=`0\nENDBLK\n8\n${layer}\n`;
+  return d;
+}
+function blockInsert(blockName,layer,colorIdx){return `0\nINSERT\n8\n${layer}\n62\n${colorIdx}\n2\n${blockName}\n10\n0.0\n20\n0.0\n30\n0.0\n41\n1.0\n42\n1.0\n43\n1.0\n50\n0.0\n`;}
+function r12Polyline(pts2,layer,colorIdx,closed){let d=`0\nPOLYLINE\n8\n${layer}\n62\n${colorIdx}\n66\n1\n70\n${closed?1:0}\n`;pts2.forEach(p=>{d+=`0\nVERTEX\n8\n${layer}\n10\n${p.x.toFixed(4)}\n20\n${p.y.toFixed(4)}\n30\n0.0\n`;});d+="0\nSEQEND\n";return d;}
+function calcCentroid(ps){let cenX=0,cenY=0,sa=0;for(let i=0;i<ps.length;i++){let j=(i+1)%ps.length,a=ps[i].x*ps[j].y-ps[j].x*ps[i].y;sa+=a;cenX+=(ps[i].x+ps[j].x)*a;cenY+=(ps[i].y+ps[j].y)*a;}sa*=0.5;if(Math.abs(sa)>0){cenX/=(6*sa);cenY/=(6*sa);}else{cenX=ps.reduce((a,b)=>a+b.x,0)/ps.length;cenY=ps.reduce((a,b)=>a+b.y,0)/ps.length;}return{cenX,cenY};}
+
+function exportCurrentToDXF() {
+  if(!pts||pts.length===0){alert("Chưa có tọa độ nào!");return;}
+  const surveyor=document.getElementById('inp-surveyor').value.trim()||'N/A';
+  const measureDate=document.getElementById('inp-date').value?fmt(document.getElementById('inp-date').value):'N/A';
+  const areaName=document.getElementById('inp-name').value.trim()||'Khu_Vuc';
+  const slArea=pts.length>=3?shoelace(pts):0;
+  const hull=convexHull(pts);const hullArea=shoelace(hull);
+  const allX=pts.map(p=>p.x),allY=pts.map(p=>p.y);
+  const minX=Math.min(...allX),maxX=Math.max(...allX),minY=Math.min(...allY),maxY=Math.max(...allY);
+  const width=maxX-minX||1;
+  const textH=width*0.006+0.3,textH2=width*0.010+0.3,off=width*0.008+0.3;
+  const{cenX,cenY}=calcCentroid(pts.length>=3?pts:pts);
+  let d="0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1009\n9\n$FILLMODE\n70\n1\n";
+  d+=`9\n$EXTMIN\n10\n${minX.toFixed(4)}\n20\n${minY.toFixed(4)}\n9\n$EXTMAX\n10\n${maxX.toFixed(4)}\n20\n${maxY.toFixed(4)}\n0\nENDSEC\n`;
+  const hatchBlock="HATCH_SL_"+Date.now();const hullBlock="HATCH_HL_"+Date.now();
+  d+="0\nSECTION\n2\nBLOCKS\n";
+  if(pts.length>=3)d+=fanSolidBlockDef(pts,hatchBlock,"Hatch_Shoelace",8);
+  if(hull.length>=3)d+=fanSolidBlockDef(hull,hullBlock,"Hatch_ConvexHull",6);
+  d+="0\nENDSEC\n0\nSECTION\n2\nENTITIES\n";
+  if(pts.length>=2)d+=r12Polyline(pts,"Ranh_Gioi_Shoelace",3,pts.length>=3);
+  if(pts.length>=3)d+=blockInsert(hatchBlock,"Hatch_Shoelace",8);
+  if(hull.length>=2)d+=r12Polyline(hull,"Ranh_Gioi_Hull",200,hull.length>=3);
+  if(hull.length>=3)d+=blockInsert(hullBlock,"Hatch_ConvexHull",6);
+  pts.forEach((p,i)=>{d+=`0\nPOINT\n8\nDiem_Nut\n62\n1\n10\n${p.x.toFixed(4)}\n20\n${p.y.toFixed(4)}\n30\n0.0\n`;d+=`0\nTEXT\n8\nSo_Thu_Tu\n62\n7\n10\n${(p.x+off).toFixed(4)}\n20\n${(p.y+off).toFixed(4)}\n40\n${textH.toFixed(4)}\n1\n${i+1}\n`;});
+  if(pts.length>=3){const info=`${stripVN(areaName)} | SL:${slArea.toLocaleString('vi-VN',{maximumFractionDigits:2})}m2 | Hull:${hullArea.toLocaleString('vi-VN',{maximumFractionDigits:2})}m2 | ${stripVN(surveyor)} | ${measureDate}`;d+=`0\nTEXT\n8\nGhi_Chu\n62\n2\n10\n${cenX.toFixed(4)}\n20\n${cenY.toFixed(4)}\n40\n${textH2.toFixed(4)}\n1\n${info}\n72\n1\n11\n${cenX.toFixed(4)}\n21\n${cenY.toFixed(4)}\n`;}
+  d+="0\nENDSEC\n0\nEOF\n";
+  const blob=new Blob([d],{type:"application/dxf"});
+  const link=document.createElement("a");
+  link.href=URL.createObjectURL(blob);
+  link.download=`DXF_${cleanDxfString(areaName)}_${new Date().toISOString().slice(0,10)}.dxf`;
+  link.click();
+}
+
+const DXF_COLOR_PALETTE=[1,2,3,4,5,6,30,40,50,60,70,90,140,150,170,200,210,220,230,250];
+
+function exportFilteredToDXF(){
+  const list=getFilteredRecords();
+  if(list.length===0){alert('Không có khu vực nào trong khoảng ngày đã lọc!');return;}
+  const all=list.flatMap(r=>r.pts);const allX=all.map(p=>p.x),allY=all.map(p=>p.y);
+  let d="0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1009\n9\n$FILLMODE\n70\n1\n";
+  d+=`9\n$EXTMIN\n10\n${Math.min(...allX).toFixed(4)}\n20\n${Math.min(...allY).toFixed(4)}\n9\n$EXTMAX\n10\n${Math.max(...allX).toFixed(4)}\n20\n${Math.max(...allY).toFixed(4)}\n0\nENDSEC\n`;
+  d+="0\nSECTION\n2\nBLOCKS\n";
+  const built=list.map((r,i)=>{
+    const colorIdx=DXF_COLOR_PALETTE[i%DXF_COLOR_PALETTE.length];
+    const hull=r.hullPts||convexHull(r.pts);
+    const layerSuffix=cleanDxfString(r.name||'Khu')+'_'+(i+1);
+    const slBlock=`SL_${i+1}_${Date.now()}`;const hlBlock=`HL_${i+1}_${Date.now()}`;
+    let blockDef='',entities='';
+    const{cenX,cenY}=calcCentroid(r.pts.length>=3?r.pts:r.pts);
+    const width=(Math.max(...r.pts.map(p=>p.x))-Math.min(...r.pts.map(p=>p.x)))||1;
+    const textH2=width*0.010+0.3,off=width*0.008+0.3,textH=width*0.006+0.3;
+    if(r.pts.length>=3){blockDef+=fanSolidBlockDef(r.pts,slBlock,`Shoelace_${layerSuffix}`,8);entities+=blockInsert(slBlock,`Shoelace_${layerSuffix}`,8);}
+    if(hull.length>=3){blockDef+=fanSolidBlockDef(hull,hlBlock,`Hull_${layerSuffix}`,colorIdx);entities+=blockInsert(hlBlock,`Hull_${layerSuffix}`,colorIdx);}
+    if(r.pts.length>=2)entities+=r12Polyline(r.pts,`Ranh_${layerSuffix}`,3,r.pts.length>=3);
+    if(hull.length>=2)entities+=r12Polyline(hull,`Hull_Ranh_${layerSuffix}`,200,hull.length>=3);
+    r.pts.forEach((p,idx)=>{entities+=`0\nPOINT\n8\nDiem_${layerSuffix}\n62\n1\n10\n${p.x.toFixed(4)}\n20\n${p.y.toFixed(4)}\n30\n0.0\n0\nTEXT\n8\nSo_${layerSuffix}\n62\n7\n10\n${(p.x+off).toFixed(4)}\n20\n${(p.y+off).toFixed(4)}\n40\n${textH.toFixed(4)}\n1\n${idx+1}\n`;});
+    if(r.pts.length>=3){const hullArea=r.hullArea||shoelace(hull);const info=`${stripVN(r.name)} SL:${r.area.toLocaleString('vi-VN',{maximumFractionDigits:2})}m2 Hull:${hullArea.toLocaleString('vi-VN',{maximumFractionDigits:2})}m2 | ${fmt(r.date)}`;entities+=`0\nTEXT\n8\nGhi_Chu_${layerSuffix}\n62\n2\n10\n${cenX.toFixed(4)}\n20\n${cenY.toFixed(4)}\n40\n${textH2.toFixed(4)}\n1\n${info}\n72\n1\n11\n${cenX.toFixed(4)}\n21\n${cenY.toFixed(4)}\n`;}
+    return{blockDef,entities};
+  });
+  built.forEach(b=>{d+=b.blockDef;});
+  d+="0\nENDSEC\n0\nSECTION\n2\nENTITIES\n";
+  built.forEach(b=>{d+=b.entities;});
+  d+="0\nENDSEC\n0\nEOF\n";
+  const totalSL=list.reduce((s,r)=>s+r.area,0);
+  const totalHL=list.reduce((s,r)=>s+(r.hullArea||shoelace(convexHull(r.pts))),0);
+  const blob=new Blob([d],{type:"application/dxf"});
+  const link=document.createElement("a");
+  const tag=dateFrom||dateTo?`${dateFrom||'...'}_den_${dateTo||'...'}` : 'tat_ca';
+  link.href=URL.createObjectURL(blob);
+  link.download=`BaoCao_DXF_${tag}.dxf`;
+  link.click();
+  showToast(`Đã xuất DXF ${list.length} khu vực — Tổng: ${totalSL.toLocaleString('vi-VN',{maximumFractionDigits:0})} m²`, 'success', 5000);
+}
+
+renderList();
+</script>
+</body>
+</html>
